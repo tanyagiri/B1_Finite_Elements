@@ -2,7 +2,7 @@
 ## used as case for students to complete as part of the B1 Finite elements module at Oxford
 
 
-YourName = "Name O. Student"
+YourName = "Tanya Giridharan"
 
 from Utility_Functions import Check_Imports
 Check_Imports()
@@ -29,13 +29,16 @@ pad_length = 10.0e-3        # Length of each wide end pad [m]
 path_width = 1.0e-3         # Width of the PCB trace [m]
 
 # Select appropriate mesh resolution here
-raise NotImplementedError("Set appropriate mesh resolution and finite element orders (delete this line when done)")
+# Use a finer mesh in the thin 1 mm conductor than in the larger pads.
+# These are initial choices and will later be checked by refinement.
+dx_pad     = 1.0e-3       # Mesh resolution in wide pads: 1.0 mm
+dx_path    = 0.25e-3     # Mesh resolution in thin conductor: 0.25 mm
 
-dx_pad     = ...          # Mesh resolution in the wide pads [m]
-dx_path    = ...          # Mesh resolution in the thin conductor [m]
-
-order_V = ...           # Order of the finite element space for electric potential
-order_T = ...          # Order of the finite element space for temperature
+# Start with quadratic interpolation for both fields.
+# This is particularly relevant for voltage because Joule heating
+# depends directly on the voltage gradient.
+order_V = 2            # Order of the finite element space for electric potential
+order_T = 2           # Order of the finite element space for temperature
 
 resistivity = 1.0e-6               # Electrical resistivity [ohm m]
 conductivity = 1.0 / resistivity   # Electrical conductivity [S/m]
@@ -64,10 +67,28 @@ voltage, _, voltage_test, voltage_trial, add_dirichlet_bc_voltage = Create_DOFs_
 ds = Measure("ds", domain=mesh, subdomain_data=facet_tags)
 
 ## Define weak form for steady electrical conduction
-raise NotImplementedError("Complete the electrical weak form")
 
-F_electric = ...
-K_electric = ...
+# Electrical residual:
+# integral_Omega sigma * grad(delta_V).grad(V) dOmega
+# + integral_Gamma_left i_ext * delta_V dGamma
+
+F_electric = (
+    inner(
+        grad(voltage_test),
+        conductivity * grad(voltage)
+    ) * dx
+    + voltage_test * current_density * ds(INLET_TAG)
+)
+
+# Electrical tangent/stiffness form.
+# The prescribed current does not depend on V, so the boundary
+# current term does not contribute to K.
+K_electric = (
+    inner(
+        grad(voltage_test),
+        conductivity * grad(voltage_trial)
+    ) * dx
+)
 
 ## Electrical boundary conditions: current input at left, grounded at right
 electric_bcs = [
@@ -105,6 +126,11 @@ voltage.x.array[:] = voltage.x.array + delta_voltage.x.array
 apply_solution_bcs(voltage, electric_bcs)
 
 plot_electric_field(voltage,mesh,"Electric_voltage.png")
+# endregion
+
+# TEMPORARY: stop here while testing the electrical problem.
+# raise SystemExit
+
 # endregion
 
 # region Thermal problem
