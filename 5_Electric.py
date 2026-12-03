@@ -30,19 +30,21 @@ path_width = 1.0e-3         # Width of the PCB trace [m]
 
 # Select appropriate mesh resolution here
 
-# Use a finer mesh in the thin 1 mm conductor than in the larger pads.
-# Final discretisation selected following sensitivity testing.
-# Halving both mesh sizes changed the maximum temperature by only
-# approximately 0.025%, so further refinement gave negligible change
-# in the reported solution while substantially increasing the DOF count.
-dx_pad     = 1.0e-3       # 1.0 mm in the large pads
-dx_path    = 0.25e-3   # 0.25 mm in the thin conducting path
+# Final discretisation selected following mesh and interpolation-order
+# sensitivity studies.
+#
+# The thin conducting path is resolved more finely than the large pads.
+# Further quadratic mesh refinement changed Tmax by only approximately
+# 0.025%, while substantially increasing the number of degrees of freedom.
+dx_pad = 1.0e-3       # Characteristic pad element size: 1.0 mm
+dx_path = 0.25e-3     # Characteristic path element size: 0.25 mm
 
-# Quadratic interpolation is retained because Joule heating depends on
-# grad(V). A comparison with linear elements on the same mesh changed
-# Tmax by only approximately 0.29%, indicating low order sensitivity.
-order_V = 2        # Order of the finite element space for electric potential
-order_T = 2          # Order of the finite element space for temperature
+# Quadratic interpolation is retained because the Joule-heating source
+# depends directly on grad(V). Linear elements give a constant gradient
+# within each element, whereas quadratic interpolation permits the
+# gradient to vary linearly.
+order_V = 2
+order_T = 2
 
 resistivity = 1.0e-6               # Electrical resistivity [ohm m]
 conductivity = 1.0 / resistivity   # Electrical conductivity [S/m]
